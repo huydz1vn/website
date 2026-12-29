@@ -1,0 +1,6 @@
+{
+ "version": "1.2.0",
+ "file": "AIDesktopPet-Setup.exe",
+ "sha256": "a3af93a9cd477cb6a8fd58c4526d1c38f9c136a55ee26ef1cd8b1da4ea8835a7",
+ "notes": "App chạy bằng AIDesktopPet.exe riêng, không còn hỏi mở Python."
+}
