@@ -221,7 +221,7 @@ let qi=new Date().getDate();const showQuote=()=>document.querySelectorAll('.quot
 showQuote();setInterval(()=>{qi++;showQuote()},15000);
 
 // kiểm tra bản cập nhật của web và app; bản cũ thì khóa lại
-const WEB_VERSION='1.4.0';
+const WEB_VERSION='1.4.3';
 const num=v=>String(v).split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);
 const appVersion=()=>{try{return localStorage.getItem('adp_appv')}catch(e){return null}};
 function readAppVersion(){
@@ -251,4 +251,10 @@ async function checkUpdate(){
 }
 document.getElementById('check').onclick=checkUpdate;
 addEventListener('hashchange',checkUpdate);checkUpdate();
+
+// tab Danh sách: khóa cho tới khi có máy chủ kiểm tra quyền quản trị
+document.querySelector('main').insertAdjacentHTML('beforeend','<section class="page" id="list"><h2>Danh sách 🔒</h2><div class="card"><h3>Khu vực này đang khóa</h3><p>Danh sách người đang hoạt động chỉ dành cho quản trị viên. Tính năng sẽ mở sau khi web được nối với máy chủ.</p></div></section>');
+const listBtn=document.createElement('button');listBtn.textContent='🔒 Danh sách';
+listBtn.onclick=()=>{document.querySelectorAll('.page,nav button').forEach(e=>e.classList.remove('on'));document.getElementById('list').classList.add('on');listBtn.classList.add('on')};
+document.querySelector('nav').append(listBtn);
 </script></body></html>
