@@ -221,7 +221,7 @@ let qi=new Date().getDate();const showQuote=()=>document.querySelectorAll('.quot
 showQuote();setInterval(()=>{qi++;showQuote()},15000);
 
 // kiểm tra bản cập nhật của web và app; bản cũ thì khóa lại
-const WEB_VERSION='1.4.3';
+const WEB_VERSION='1.5.1';
 const num=v=>String(v).split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);
 const appVersion=()=>{try{return localStorage.getItem('adp_appv')}catch(e){return null}};
 function readAppVersion(){
@@ -257,4 +257,74 @@ document.querySelector('main').insertAdjacentHTML('beforeend','<section class="p
 const listBtn=document.createElement('button');listBtn.textContent='🔒 Danh sách';
 listBtn.onclick=()=>{document.querySelectorAll('.page,nav button').forEach(e=>e.classList.remove('on'));document.getElementById('list').classList.add('on');listBtn.classList.add('on')};
 document.querySelector('nav').append(listBtn);
+
+// ===== Máy chủ: đăng nhập qua email, giftcode, danh sách =====
+(()=>{
+const SB='https://gqjrelcmzlduywoetkmn.supabase.co',KEY='sb_publishable_5HtZASQIfcLd5XBPT1dDlw_1nriNd8R',STORE='adp_sb';
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const btn=(t,f)=>{const b=el('button',t,'btn');b.style.margin='4px';b.onclick=async()=>{b.disabled=true;try{await f()}catch(e){alert(e.message)}b.disabled=false};return b};
+const field=(ph)=>{const i=el('input');i.placeholder=ph;i.style.cssText='padding:10px;border-radius:12px;border:0;margin:4px;max-width:100%';return i};
+let session=null;try{session=JSON.parse(localStorage.getItem(STORE))}catch(e){}
+const keep=s=>{session=s;try{s?localStorage.setItem(STORE,JSON.stringify(s)):localStorage.removeItem(STORE)}catch(e){}};
+let fromMail=false,mailError='';
+const hp=new URLSearchParams(location.hash.slice(1));
+if(hp.get('access_token')){keep({a:hp.get('access_token'),r:hp.get('refresh_token'),x:Date.now()+(+hp.get('expires_in')||3600)*1000});fromMail=true}
+if(hp.get('error_description'))mailError='Link đăng nhập không dùng được hoặc đã hết hạn, hãy gửi lại.';
+if(fromMail||mailError)history.replaceState(null,'',location.pathname);
+
+async function call(path,body,auth=true){
+ if(auth&&session&&Date.now()>session.x-60000){
+  const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:session.r})});
+  if(r.ok){const d=await r.json();keep({a:d.access_token,r:d.refresh_token,x:Date.now()+d.expires_in*1000})}else if(r.status<500){keep(null);throw new Error('Phiên đăng nhập đã hết, hãy đăng nhập lại.')}
+ }
+ const h={apikey:KEY,'Content-Type':'application/json'};if(auth&&session)h.Authorization='Bearer '+session.a;
+ const r=await fetch(SB+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
+ const t=await r.text(),d=t?JSON.parse(t):null;
+ if(!r.ok)throw new Error(r.status===429?'Gửi quá nhiều lần, hãy chờ một lát.':(d&&(d.message||d.msg||d.error_description))||'Lỗi máy chủ '+r.status);
+ return d;
+}
+const rpc=(n,a={})=>call('/rest/v1/rpc/'+n,a);
+const beat=async()=>{const me=await rpc('heartbeat',{p_name:S.name||'',p_pet:S.ai||''});show(me,await rpc('is_admin'));return me};
+document.head.insertAdjacentHTML('beforeend','<style>@keyframes vip{to{filter:hue-rotate(360deg)}}.vip-pass .scene,.vip-code .scene{box-shadow:0 0 30px 6px #5fe3ff;border-radius:22px}.vip-pass .scene{box-shadow:0 0 34px 10px #fbbf24;animation:vip 6s linear infinite}</style>');
+function show(me,admin){
+ const on=me.vip_until&&new Date(me.vip_until)>Date.now(),kind=admin?'pass':!on?'':['month','year','forever'].includes(me.vip_kind)?'pass':'code';
+ document.body.classList.toggle('vip-pass',kind==='pass');document.body.classList.toggle('vip-code',kind==='code');
+ let ban=document.getElementById('ban');
+ if(me.banned&&!ban){ban=el('div','⛔ Tài khoản này đã bị cấm. Hãy liên hệ chủ trang nếu bạn cho là nhầm.');ban.id='ban';ban.style.cssText='position:fixed;inset:0;z-index:998;background:#080d2b;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px';ban.append(btn('Đăng xuất',()=>{keep(null);location.reload()}));document.body.append(ban)}
+}
+const page=document.getElementById('list');
+const card=title=>{const c=el('div',null,'card');c.style.marginTop='14px';c.append(el('h3',title));page.append(c);return c};
+
+async function draw(){
+ page.textContent='';page.append(el('h2','Danh sách 🔒'));
+ if(!session){
+  const c=card('Đăng nhập bằng email'),mail=field('Email của bạn'),note=el('p',mailError,'mut');mail.type='email';
+  c.append(el('p','Máy chủ gửi một link vào hộp thư. Bấm link đó là đăng nhập xong. Khi đăng nhập, máy chủ lưu email, tên, tên robot và lần hoạt động gần nhất của bạn.'),mail,btn('Gửi link',async()=>{
+   await call('/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+location.pathname),{email:mail.value.trim(),create_user:true},false);note.textContent='Đã gửi. Hãy mở email, kiểm tra cả mục Spam.'}),note);return;
+ }
+ let me,admin;
+ try{me=await beat();admin=await rpc('is_admin')}catch(e){const c=card('Chưa tải được');c.append(el('p',e.message),btn('Thử lại',draw),btn('Đăng xuất',()=>{keep(null);draw()}));return}
+ if(me.banned){card('⛔ Tài khoản đã bị cấm').append(el('p','Hãy liên hệ chủ trang nếu bạn cho là nhầm.'),btn('Đăng xuất',()=>{keep(null);draw()}));return}
+ const until=me.vip_until&&new Date(me.vip_until),c=card('Tài khoản của bạn'),code=field('Nhập giftcode');
+ c.append(el('p',me.email),el('p',until&&until>Date.now()?'👑 VIP đến '+until.toLocaleString('vi-VN'):'Chưa có VIP'),code,
+  btn('Đổi mã',async()=>{await rpc('redeem',{p_code:code.value});await draw()}),btn('Đăng xuất',()=>{keep(null);draw()}));
+ if(!admin){card('🔒 Khu vực quản trị').append(el('p','Chỉ chủ trang và người được cấp quyền mới xem được.'));return}
+
+ const g=card('🎁 Tạo giftcode (dùng 1 lần)'),out=el('p');out.style.cssText='font-size:20px;user-select:all';
+ [30,60,100].forEach(m=>g.append(btn(m+' phút',async()=>{out.textContent=await rpc('admin_make_code',{p_minutes:m})})));g.append(out);
+ const users=await call('/rest/v1/profiles?select=*&order=last_seen.desc&limit=200');
+ const on=u=>Date.now()-new Date(u.last_seen)<5*60000,u=card(`👥 Đang hoạt động: ${users.filter(on).length} / ${users.length}`);u.append(btn('Làm mới',draw));
+ users.forEach(p=>{const row=el('div');row.style.cssText='border-top:1px solid #ffffff33;padding:10px 0';
+  const vip=p.vip_until&&new Date(p.vip_until)>Date.now()?' · VIP '+p.vip_kind:'';
+  row.append(el('p',`${on(p)?'🟢':'⚪'} ${p.name||'(chưa đặt tên)'} · ${p.email}${vip}${p.banned?' · ĐÃ CẤM':''}`));
+  const set=(banned,kind,days)=>async()=>{await rpc('admin_set',{p_user:p.id,p_banned:banned,p_kind:kind,p_days:days});await draw()};
+  row.append(btn('VIP tháng',set(null,'month',30)),btn('VIP năm',set(null,'year',365)),btn('Gỡ VIP',set(null,'',0)));
+  if(p.id!==me.id)row.append(btn(p.banned?'Gỡ cấm':'Cấm',async()=>{if(confirm((p.banned?'Gỡ cấm ':'Cấm ')+p.email+'?'))await set(!p.banned,null,null)()}));
+  u.append(row)});
+}
+listBtn.addEventListener('click',draw);
+if(fromMail||mailError){listBtn.click();if(fromMail)document.getElementById('gate').style.display='none'}
+setInterval(()=>{if(session&&!document.hidden)beat().catch(()=>{})},60000);
+if(session&&!fromMail)beat().catch(()=>{});
+})();
 </script></body></html>

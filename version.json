@@ -1,9 +1,9 @@
 {
- "version": "1.4.3",
+ "version": "1.5.0",
  "min": "1.4.0",
- "web": "1.4.3",
- "kind": "Bản vá",
+ "web": "1.5.1",
+ "kind": "Cập nhật",
  "file": "AIDesktopPet-Setup.exe",
- "sha256": "0b2c6fed8ec391cdb97037bf77f88f93e8e1da607d6bbac22707aa0c800a0c88",
- "notes": "Chuyển mục Danh sách sang web. Sửa nút bấm, công tắc và danh sách chọn."
+ "sha256": "c4443024a4e1a1b1931e56fe24363482a83fc10b5a0c7cb9fb4218ef9fc0c02f",
+ "notes": "Đăng nhập, giftcode, VIP, tủ đồ, quà sự kiện và link nhạc."
 }
