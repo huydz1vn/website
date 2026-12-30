@@ -1,8 +1,8 @@
 {
- "version": "1.4.0",
+ "version": "1.4.1",
  "min": "1.4.0",
  "web": "1.4.0",
  "file": "AIDesktopPet-Setup.exe",
- "sha256": "60640fa39f180a2b2d7bc8208be640971b0ac6637e948f84dfe1c5e674f5e79f",
- "notes": "Trang kiểm tra cập nhật cho web và app."
+ "sha256": "1e1f650d7fb2f6a3d990d2d57e65a435b8ca7bb5704b4b4fd5b1a1d832fe8b64",
+ "notes": "Trang chủ mới, đẹp và đầy đủ hơn."
 }
