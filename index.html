@@ -88,9 +88,7 @@ body.light #gate{--mut:#a9bbea}body.light #gate .card{background:#16235a}
 <div class="card s5"><h3>⏳ Tập trung cùng robot</h3><div id="time">25:00</div><div class="row"><select id="len" aria-label="Số phút"><option value="15">15 phút</option><option value="25" selected>25 phút</option><option value="45">45 phút</option></select><button class="btn" id="go">Bắt đầu</button></div><p class="mut" id="streak"></p></div>
 </div></section>
 <section class="page" id="awards"><h1>Thành tựu</h1><div class="mini" id="badges"></div></section>
-<section class="page" id="news"><h1>Cập nhật</h1>
-<div class="card"><h3>🎉 Web v3 (đã có app Windows)</h3><p>Trang tổng quan, cấp độ, nhiệm vụ, thành tựu và trung tâm cài đặt.</p></div>
-<div class="card"><h3>🔧 Đang lên kế hoạch</h3><p>Tài khoản thật, đồng bộ dữ liệu và kết nối với app Windows.</p></div></section>
+<section class="page" id="news"><h2>Cập nhật</h2></section>
 <section class="page" id="set"><h1>Cài đặt</h1><div class="grid" id="settings"></div></section>
 <section class="page" id="help"><h1>Trợ giúp</h1><div class="card"><h3>Làm sao để lên cấp?</h3><p>Làm nhiệm vụ ở Trang chủ để nhận XP. Cứ 100 XP là lên 1 cấp. Đăng nhập mỗi ngày được 20 XP, mỗi phút tập trung được 2 XP.</p><h3>Tải app ở đâu?</h3><p>Bấm nút Tải app trên trang để cài bản Windows 10/11.</p><h3>Dữ liệu lưu ở đâu?</h3><p>Trên trình duyệt này. App Windows lưu riêng trên máy, API key nằm trong kho bảo mật của Windows.</p></div></section>
 </main>
@@ -202,6 +200,7 @@ navBtn('⬇️ Tải app',()=>{location.href='AIDesktopPet-Setup.exe'});
 navBtn('🔄 Gửi hồ sơ sang app',()=>{location.href='aidesktoppet://sync?name='+encodeURIComponent(S.name||'')+'&ai='+encodeURIComponent(S.ai||'')});
 const gl=document.createElement('button');gl.className='btn';gl.textContent='Tải app cho Windows';gl.style.cssText='position:fixed;right:16px;bottom:16px;z-index:99';gl.onclick=()=>{location.href='AIDesktopPet-Setup.exe'};document.getElementById('gate').append(gl);
 function fromApp(){
+ if(location.hash.startsWith('#sync='))try{const v=JSON.parse(atob(location.hash.slice(6).replace(/-/g,'+').replace(/_/g,'/'))).v;if(/^[\d.]+$/.test(v))localStorage.setItem('adp_appv',v)}catch(e){}
  if(!location.hash.startsWith('#sync='))return;
  try{const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(6).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
   const name=String(d.name).slice(0,24),ai=String(d.ai).slice(0,24);
@@ -216,8 +215,40 @@ const QUOTES=['Mỗi ngày tiến một chút, lâu dần thành rất xa.','Kh�
 const info=(title,items)=>`<div class="card" style="margin-top:14px"><h3>${title}</h3>${items.map(([a,b])=>`<p><b>${a}</b><br>${b}</p>`).join('')}</div>`;
 const add=(id,html)=>{const e=document.getElementById(id);if(e)e.insertAdjacentHTML('beforeend',html)};
 add('help',info('🧭 Dùng app Windows',[['Cài đặt','Bấm Tải app, mở file, nếu Windows cảnh báo thì chọn More info rồi Run anyway.'],['Kết nối AI','Mở app, vào Kết nối AI, dán API key của bạn.'],['Đọc câu hỏi','Bấm Xem màn hình ngay rồi kéo chọn vùng cần hỏi.'],['Gỡ app','Vào Settings, mục Apps, chọn AI Desktop Pet.']]));
-add('news',info('🚀 Mới trong app Windows',[['Chat','Gửi được ảnh và tệp chữ.'],['Hồ sơ','Khung avatar, danh hiệu, cấp độ và thành tựu.'],['Giao diện','Đổi nền, cỡ robot và cỡ chữ bong bóng.'],['Cập nhật','Kiểm tra bản mới ngay trong app.']]));
+add('news',info('🚀 Mới trong app Windows',[['Chat','Gửi mọi loại tệp, video có tiếng với Gemini.'],['Hồ sơ','Khung avatar, danh hiệu, cấp độ và thành tựu.'],['Giao diện','Đổi nền, cỡ robot và cỡ chữ bong bóng.'],['Cập nhật','Kiểm tra bản mới ngay trong app.']]));
 document.querySelectorAll('.page').forEach(p=>p.insertAdjacentHTML('beforeend','<div class="card" style="margin-top:14px;text-align:center"><h3>✨ Một lời cho bạn</h3><p class="quote"></p></div>'));
 let qi=new Date().getDate();const showQuote=()=>document.querySelectorAll('.quote').forEach((e,i)=>e.textContent=QUOTES[(qi+i)%QUOTES.length]);
 showQuote();setInterval(()=>{qi++;showQuote()},15000);
+
+// kiểm tra bản cập nhật của web và app; bản cũ thì khóa lại
+const WEB_VERSION='1.4.0';
+const num=v=>String(v).split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);
+const appVersion=()=>{try{return localStorage.getItem('adp_appv')}catch(e){return null}};
+function readAppVersion(){
+ let v=null;const h=location.hash;
+ if(h.startsWith('#appv='))v=h.slice(6);
+ if(h.startsWith('#sync='))try{v=JSON.parse(atob(h.slice(6).replace(/-/g,'+').replace(/_/g,'/'))).v}catch(e){}
+ if(v&&/^\d+(\.\d+)*$/.test(v))try{localStorage.setItem('adp_appv',v)}catch(e){}
+}
+document.querySelector('#news h2').insertAdjacentHTML('afterend',`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
+<div class="card"><h3>🌐 Bản Web</h3><p>Đang dùng: <b>${WEB_VERSION}</b></p><p id="webState" class="mut">Chưa kiểm tra</p></div>
+<div class="card"><h3>💻 Bản App</h3><p>Đang dùng: <b id="appNow"></b></p><p id="appState" class="mut">Chưa kiểm tra</p></div></div>
+<p><button class="btn" id="check">Kiểm tra cập nhật</button></p>`);
+document.body.insertAdjacentHTML('beforeend','<div id="lock" style="display:none;position:fixed;inset:0;z-index:999;background:#080d2bf5;color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px"><div><h2>⚠️ Cần cập nhật</h2><p id="why"></p><button class="btn" id="fix"></button></div></div>');
+function lock(why,label,fn){document.getElementById('why').textContent=why;const b=document.getElementById('fix');b.textContent=label;b.onclick=fn;document.getElementById('lock').style.display='flex'}
+async function checkUpdate(){
+ const set=(id,t)=>document.getElementById(id).textContent=t;
+ readAppVersion();const app=appVersion();set('appNow',app||'chưa rõ');
+ try{
+  const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
+  const oldWeb=num(WEB_VERSION)<num(d.web||0), oldApp=app&&num(app)<num(d.min||0);
+  set('webState',oldWeb?'Có bản mới '+d.web:'✅ Mới nhất');
+  set('appState',!app?'Hãy bấm Mở web trong app để web biết bản đang cài':num(app)<num(d.version)?'Có bản mới '+d.version:'✅ Mới nhất');
+  if(oldWeb)lock('Trang web có bản mới '+d.web+'.','Cập nhật web',()=>location.replace(location.pathname+'?v='+Date.now()));
+  else if(oldApp){lock('App của bạn là bản '+app+', cần bản '+d.version+'. Cài xong, bấm Mở web trong app để mở khóa.','Tải bản mới',()=>location.href=d.file)}
+  else document.getElementById('lock').style.display='none';
+ }catch(e){set('webState','Không kiểm tra được, hãy thử lại');set('appState','Không kiểm tra được')}
+}
+document.getElementById('check').onclick=checkUpdate;
+addEventListener('hashchange',checkUpdate);checkUpdate();
 </script></body></html>
